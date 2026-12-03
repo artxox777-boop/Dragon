@@ -19,11 +19,21 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y git zip unzip autoconf automake libtool libtool-bin pkg-config zlib1g-dev libncurses5-dev libncursesw5-dev libtinfo5 cmake libffi-dev libssl-dev
-          pip install buildozer "cython<3.1" setuptools
+          pip install buildozer==1.5.0 cython==0.29.36 setuptools
       - name: Build
-        run: buildozer -v android debug
+        run: |
+          set -o pipefail
+          buildozer -v android debug 2>&1 | tee build.log
+      - name: Show errors
+        if: failure()
+        run: |
+          grep -n -i -E "error:|fatal|Traceback|Exception|failed" build.log | head -n 60
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: build-log
+          path: build.log
       - uses: actions/upload-artifact@v4
         with:
           name: DragonHunt-APK
           path: bin/*.apk
-          
